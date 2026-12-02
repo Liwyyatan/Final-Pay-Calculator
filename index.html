@@ -131,6 +131,23 @@ try {
   .cta-text strong { font-size: 17px; font-weight: 700; line-height: 1.25; }
   .cta-text span { font-size: 13px; font-weight: 500; line-height: 1.3; opacity: 0.92; }
   .cta svg { flex: none; }
+  html.modal-open { overflow: hidden; }
+  .calc-modal { width: min(1200px, calc(100vw - 32px)); max-width: none; height: min(92vh, 920px); height: min(92dvh, 920px); max-height: none; padding: 0; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); color: var(--ink); overflow: hidden; box-shadow: 0 24px 60px rgba(12, 24, 38, 0.35); }
+  .calc-modal[open] { display: flex; flex-direction: column; }
+  .calc-modal::backdrop { background: rgba(12, 24, 38, 0.6); backdrop-filter: blur(2px); }
+  .calc-modal-head { flex: none; display: flex; align-items: center; gap: 14px; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px 20px; border-bottom: 1px solid var(--line); background: var(--paper); }
+  .calc-modal-head strong { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; }
+  .calc-modal-link { flex: none; font-size: 14px; font-weight: 500; color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+  .calc-modal-close { flex: none; height: 36px; padding: 0 16px; }
+  .calc-modal-body { position: relative; flex: 1; min-height: 0; background: var(--soft); }
+  .calc-modal-loading { position: absolute; inset: 0; margin: 0; padding: 40px 24px; text-align: center; color: var(--muted); font-size: 15px; }
+  .calc-modal-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #FFFFFF; visibility: hidden; }
+  .calc-modal-frame.ready { visibility: visible; }
+  @media (max-width: 640px) {
+    .calc-modal { width: 100vw; height: 100vh; height: 100dvh; border: 0; border-radius: 0; }
+    .calc-modal-head { gap: 10px; padding-left: 14px; }
+    .calc-modal-link { font-size: 13px; }
+  }
   @media (max-width: 640px) { .cta { display: flex; justify-content: space-between; width: 100%; } }
   @media (max-width: 640px) {
     .hero { padding: 22px 20px 20px; border-radius: 18px; }
@@ -359,7 +376,7 @@ try {
     body { background: #FFFFFF; font-size: 12pt; }
     .notice, .theme-toggle, details.explain, .inputs, .actions, details.how, .lede, .sticky-total, .form-actions { display: none !important; }
     .hero { overflow: visible; margin: 0 0 8px; padding: 0; border: 0; background: none; box-shadow: none; }
-    .hero-art, .hero-icon, .chips, .hero-cta { display: none !important; }
+    .hero-art, .hero-icon, .chips, .hero-cta, .calc-modal { display: none !important; }
     .wrap { max-width: none; padding: 0; }
     .layout { display: block; }
     .statement { position: static; max-height: none; overflow: visible; border: 0; box-shadow: none; padding: 0; }
@@ -413,9 +430,13 @@ try {
   </header>
 
   <details class="explain updates">
-    <summary><span>Updates by version</span><span class="ver">Current version 4.6, updated 02/12/2026 at 11:28</span></summary>
+    <summary><span>Updates by version</span><span class="ver">Current version 4.7, updated 02/12/2026 at 11:32</span></summary>
     <div class="body">
       <dl>
+        <dt>Version 4.7</dt>
+        <dd><ul>
+          <li>The red button opens the End Date Calculator in a pop-up on the same page, with a link to open it in a new tab.</li>
+        </ul></dd>
         <dt>Version 4.6</dt>
         <dd><ul>
           <li>Red button in the header that opens the End Date Calculator.</li>
@@ -848,6 +869,18 @@ try {
     </section>
   </div>
 </div>
+
+<dialog class="calc-modal" id="otherCalc" aria-labelledby="otherTitle">
+  <div class="calc-modal-head">
+    <strong id="otherTitle">End Date Calculator</strong>
+    <a class="calc-modal-link" href="https://liwyyatan.github.io/Final-Pay-Calculator/test/" target="_blank" rel="noopener noreferrer">Open in a new tab</a>
+    <button type="button" class="calc-modal-close" id="otherClose">Close</button>
+  </div>
+  <div class="calc-modal-body">
+    <p class="calc-modal-loading" id="otherLoading">Loading the calculator… If it doesn’t appear, use “Open in a new tab” above.</p>
+    <iframe class="calc-modal-frame" id="otherFrame" title="End Date Calculator" referrerpolicy="no-referrer" allow="clipboard-write" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads allow-modals"></iframe>
+  </div>
+</dialog>
 
 <button type="button" class="sticky-total" id="stickyTotal" hidden>
   <span>After deductions</span>
@@ -1543,6 +1576,27 @@ try {
   paintThemeButton();
 
   // The November option disappears once November of that year is over.
+  // Pop-up with the End Date Calculator. The plain link still works for Ctrl/Cmd-click or if pop-ups are not supported.
+  var cta = document.querySelector("a.cta");
+  var modal = $("otherCalc"), modalFrame = $("otherFrame"), modalLoading = $("otherLoading");
+  if (cta && modal && typeof modal.showModal === "function") {
+    cta.setAttribute("aria-haspopup", "dialog");
+    cta.addEventListener("click", function (e) {
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+      e.preventDefault();
+      if (!modalFrame.getAttribute("src")) modalFrame.setAttribute("src", cta.href);
+      modal.showModal();
+      document.documentElement.classList.add("modal-open");
+    });
+    modalFrame.addEventListener("load", function () {
+      modalFrame.classList.add("ready");
+      modalLoading.hidden = true;
+    });
+    $("otherClose").addEventListener("click", function () { modal.close(); });
+    modal.addEventListener("click", function (e) { if (e.target === modal) modal.close(); });
+    modal.addEventListener("close", function () { document.documentElement.classList.remove("modal-open"); });
+  }
+
   $("chipYear").textContent = TAX_YEAR + " tax tables";
   var novemberOver = new Date() > new Date(NOVEMBER_HALVING_YEAR, 10, 30, 23, 59, 59);
   if (novemberOver) { $("nov").checked = false; $("novRow").hidden = true; }
